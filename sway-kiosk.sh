@@ -75,7 +75,7 @@ confirm() {
 # security
 if confirm "Configure system security?" y; then
     log "installing chrony with NTS"
-    apk add chrony
+    apk add chrony-nts
     
     cat >/etc/chrony/chrony.conf <<'EOF'
 confdir /etc/chrony/conf.d
