@@ -232,6 +232,7 @@ stop() {
         apk add --upgrade apk-tools >> /var/log/autoupdate.log 2>&1
         apk upgrade --available >> /var/log/autoupdate.log 2>&1
         sync
+    fi
 }
 EOF
     chmod 700 /etc/init.d/autoupdate
