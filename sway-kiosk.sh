@@ -173,7 +173,6 @@ table inet filter {
     }
 }
 EOF
-    log "enabling nftables at boot"
     rc-update add nftables boot
     rc-service nftables start
 
@@ -210,6 +209,22 @@ EOF
 
     log "hardening /tmp"
     echo 'tmpfs /tmp tmpfs nosuid,nodev,noexec 0 0' >> /etc/fstab
+
+    log "setting up automatic updates"
+    cat >/etc/init.d/autoupdate <<'EOF'
+#!/sbin/openrc-run
+depend() {
+    need net
+}
+start() {
+    :
+}
+stop() {
+    apk update >> /var/log/autoupdate.log 2>&1 && apk upgrade >> /var/log/autoupdate.log 2>&1
+}
+EOF
+    chmod 700 /etc/init.d/autoupdate
+    rc-update add autoupdate default
 fi
 
 if confirm "add firefox user.js?" y; then
@@ -256,22 +271,6 @@ user_pref("network.protocol-handler.external-smb", false);
 user_pref("browser.https_only_mode", true);
 user_pref("network.https_only.mode_allow_http_fallback", false);
 EOF
-
-    log "setting up automatic updates"
-    cat >/etc/init.d/autoupdate <<'EOF'
-#!/sbin/openrc-run
-depend() {
-    need net
-}
-start() {
-    :
-}
-stop() {
-    apk update >> /var/log/autoupdate.log 2>&1 && apk upgrade >> /var/log/autoupdate.log 2>&1
-}
-EOF
-    chmod 700 /etc/init.d/autoupdate
-    rc-update add autoupdate default
 fi
 
 if confirm "virtual machine?" y; then
