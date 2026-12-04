@@ -51,11 +51,11 @@ table inet filter {
         meta skuid chrony udp dport 123 ct state new accept
 
         # user: Browser + QUIC
-        meta skuid 1000 tcp dport { 80, 443 } ct state new accept
+        meta skuid 1000 tcp dport 443 ct state new accept
         meta skuid 1000 udp dport 443 ct state new accept
 
         # root: apk
-        meta skuid 0 tcp dport { 80, 443 } ct state new accept
+        meta skuid 0 tcp dport 443 ct state new accept
 
         # rate-limited audit trail of blocked egress
         limit rate 5/minute burst 10 packets counter log prefix "nft-drop-out: "
