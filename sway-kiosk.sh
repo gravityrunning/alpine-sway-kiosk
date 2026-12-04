@@ -10,6 +10,7 @@ log() { printf '[setup] %s\n' "$*"; }
 
 log "installing minimal desktop and browser"
 setup-apkrepos -o
+sed -i 's|http://dl-cdn.alpinelinux.org|https://dl-cdn.alpinelinux.org|g' /etc/apk/repositories
 
 # Browser, change if desired
 apk add firefox
