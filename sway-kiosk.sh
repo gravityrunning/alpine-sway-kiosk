@@ -58,11 +58,14 @@ output * mode 1920x1080
 default_border none
 
 # KDE Skin
-set $gtk GTK_THEME=Breeze
-env XCURSOR_THEME=breeze_cursors
-env XCURSOR_SIZE=24
 font pango:Noto Sans 10
-seat * xcursor_theme breeze_cursors
+seat * xcursor_theme breeze_cursors 24
+exec_always {
+    gsettings set org.gnome.desktop.interface gtk-theme 'Breeze'
+    gsettings set org.gnome.desktop.interface icon-theme 'Breeze'
+    gsettings set org.gnome.desktop.interface cursor-theme 'breeze_cursors'
+    gsettings set org.gnome.desktop.interface cursor-size 24
+}
 
 exec sh -c 'while :; do MOZ_ENABLE_WAYLAND=1 firefox >> $HOME/ff.log 2>&1; sleep 2; done'
 EOF
