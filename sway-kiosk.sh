@@ -28,7 +28,7 @@ apk add greetd
 mkdir -p /etc/greetd
 cat >/etc/greetd/config.toml <<'EOF'
 [terminal]
-vt = 1
+vt = 2
 
 [default_session]
 user = "kiosk"
