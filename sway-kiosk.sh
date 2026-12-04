@@ -222,7 +222,7 @@ EOF
     echo 'tmpfs /tmp tmpfs nosuid,nodev,noexec 0 0' >> /etc/fstab
 
     log "setting up automatic updates"
-    cat >/etc/init.d/autoupdate <<'EOF'
+    cat >/usr/local/bin/autoupdate <<'EOF'
 #!/bin/sh
 apk update >> /var/log/autoupdate.log 2>&1
 apk upgrade >> /var/log/autoupdate.log 2>&1
