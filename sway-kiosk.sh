@@ -153,6 +153,7 @@ table inet filter {
 
         # DNSCrypt
         meta skuid dnscrypt tcp dport 443 ct state new accept
+        meta skuid dnscrypt udp dport 443 ct state new accept
 
         # chrony/NTP
         meta skuid chrony tcp dport 4460 ct state new accept
