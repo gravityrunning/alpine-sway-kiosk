@@ -10,7 +10,6 @@ log() { printf '[setup] %s\n' "$*"; }
 
 log "installing minimal desktop and browser"
 setup-apkrepos -o
-rc-update del syslog-ng default
 
 # Browser, change if desired
 apk add firefox
