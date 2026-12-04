@@ -221,6 +221,17 @@ start() {
 }
 stop() {
     apk update >> /var/log/autoupdate.log 2>&1 && apk upgrade >> /var/log/autoupdate.log 2>&1
+
+    cur="$(cut -d. -f1,2 /etc/alpine-release)"
+    latest="$(wget -qO- "https://dl-cdn.alpinelinux.org/alpine/latest-stable/releases/x86_64/latest-releases.yaml" \
+        | awk '/^[[:space:]]*version:/ {sub(/^.*: */,""); print; exit}' \
+        | cut -d. -f1,2)"
+
+    if [ -n "$latest" ] && [ "$cur" != "$latest" ]; then
+        sed -Ei "s|v[0-9]+\.[0-9]+|v$latest|g" /etc/apk/repositories
+        apk add --upgrade apk-tools >> /var/log/autoupdate.log 2>&1
+        apk upgrade --available >> /var/log/autoupdate.log 2>&1
+        sync
 }
 EOF
     chmod 700 /etc/init.d/autoupdate
