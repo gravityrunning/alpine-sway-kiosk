@@ -50,7 +50,8 @@ table inet filter {
         tcp dport 53 accept
 
         # chrony/NTP
-        udp dport 123 accept
+        meta skuid chrony tcp dport 4460 accept
+        meta skuid chrony udp dport 123 accept
 
         # kiosk user: browser traffic incl. QUIC
         meta skuid 1000 tcp dport { 80, 443 } accept
