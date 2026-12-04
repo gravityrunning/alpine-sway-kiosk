@@ -220,31 +220,25 @@ EOF
 
     log "setting up automatic updates"
     cat >/etc/init.d/autoupdate <<'EOF'
-#!/sbin/openrc-run
-depend() {
-    need net
-}
-start() {
-    apk update >> /var/log/autoupdate.log 2>&1 && apk upgrade >> /var/log/autoupdate.log 2>&1
+#!/bin/sh
+apk update >> /var/log/autoupdate.log 2>&1
+apk upgrade >> /var/log/autoupdate.log 2>&1
 
-    cur="$(cut -d. -f1,2 /etc/alpine-release)"
-    latest="$(wget -qO- "https://dl-cdn.alpinelinux.org/alpine/latest-stable/releases/x86_64/latest-releases.yaml" \
-        | awk '/^[[:space:]]*version:/ {sub(/^.*: */,""); print; exit}' \
-        | cut -d. -f1,2)"
+cur="$(cut -d. -f1,2 /etc/alpine-release)"
+latest="$(wget -qO- "https://dl-cdn.alpinelinux.org/alpine/latest-stable/releases/x86_64/latest-releases.yaml" \
+    | awk '/^[[:space:]]*version:/ {sub(/^.*: */,""); print; exit}' \
+    | cut -d. -f1,2)"
 
-    if [ -n "$latest" ] && [ "$cur" != "$latest" ]; then
-        sed -Ei "s|v[0-9]+\.[0-9]+|v$latest|g" /etc/apk/repositories
-        apk add --upgrade apk-tools >> /var/log/autoupdate.log 2>&1
-        apk upgrade --available >> /var/log/autoupdate.log 2>&1
-        sync
-    fi
-}
-stop() {
-    :
-}
+if [ -n "$latest" ] && [ "$cur" != "$latest" ]; then
+    sed -Ei "s|v[0-9]+\.[0-9]+|v$latest|g" /etc/apk/repositories
+    apk add --upgrade apk-tools >> /var/log/autoupdate.log 2>&1
+    apk upgrade --available >> /var/log/autoupdate.log 2>&1
+    sync
+fi
 EOF
-    chmod 700 /etc/init.d/autoupdate
-    rc-update add autoupdate shutdown
+    chmod +x /usr/local/bin/autoupdate
+    grep -q '^::shutdown:/usr/local/bin/autoupdate' /etc/inittab || \
+        sed -i '/^::shutdown:\/sbin\/openrc shutdown/i ::shutdown:/usr/local/bin/autoupdate' /etc/inittab
 fi
 
 if confirm "Configure firefox?" y; then
