@@ -239,7 +239,7 @@ EOF
     rc-update add autoupdate default
 fi
 
-if confirm "add firefox user.js?" y; then
+if confirm "configure firefox?" y; then
     # Lightly edited betterfox
     wget -O /home/kiosk/.mozilla/firefox/kiosk/user.js https://raw.githubusercontent.com/yokoffing/Betterfox/main/user.js
     cat >> /home/kiosk/.mozilla/firefox/kiosk/user.js <<'EOF'
@@ -288,6 +288,19 @@ user_pref("browser.newtabpage.activity-stream.default.sites", "");
 user_pref("browser.newtabpage.activity-stream.showSponsoredTopSites", false);
 user_pref("browser.newtabpage.activity-stream.feeds.section.topstories", false);
 user_pref("browser.newtabpage.activity-stream.showSponsored", false);
+EOF
+    mkdir -p /usr/lib/firefox/distribution
+    cat >/usr/lib/firefox/distribution/policies.json <<'EOF'
+{
+  "policies": {
+    "ExtensionSettings": {
+      "uBlock0@raymondhill.net": {
+        "installation_mode": "force_installed",
+        "install_url": "https://addons.mozilla.org/firefox/downloads/latest/ublock-origin/latest.xpi"
+      }
+    }
+  }
+}
 EOF
 fi
 
