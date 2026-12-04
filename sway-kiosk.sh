@@ -171,11 +171,11 @@ table inet filter {
     }
 }
 EOF
-
     log "enabling nftables at boot"
     rc-update add nftables boot
     rc-service nftables start
 fi
+
 if confirm "reboot?" y; then
     reboot
 fi
