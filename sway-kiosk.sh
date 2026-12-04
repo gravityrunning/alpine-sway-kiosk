@@ -15,7 +15,7 @@ sed -i 's|http://dl-cdn.alpinelinux.org|https://dl-cdn.alpinelinux.org|g' /etc/a
 # Browser, change if desired
 apk add firefox
 
-apk add sway elogind dbus eudev udev-init-scripts font-dejavu
+apk add sway elogind polkit-elogind dbus eudev udev-init-scripts font-dejavu
 
 # Copied from setup-wayland-base
 setup-devd udev
