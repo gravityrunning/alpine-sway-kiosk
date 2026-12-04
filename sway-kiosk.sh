@@ -237,7 +237,6 @@ start() {
         apk add --upgrade apk-tools >> /var/log/autoupdate.log 2>&1
         apk upgrade --available >> /var/log/autoupdate.log 2>&1
         sync
-        reboot
     fi
 }
 stop() {
@@ -245,7 +244,7 @@ stop() {
 }
 EOF
     chmod 700 /etc/init.d/autoupdate
-    rc-update add autoupdate default
+    rc-update add autoupdate shutdown
 fi
 
 if confirm "Configure firefox?" y; then
