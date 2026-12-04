@@ -1,7 +1,8 @@
 arch="$(uname -m)"
 cur="$(cut -d. -f1,2 /etc/alpine-release)"
 latest="$(wget -qO- "https://dl-cdn.alpinelinux.org/alpine/latest-stable/releases/x86_64/latest-releases.yaml" \
-    | awk '/^[[:space:]]*version:/ {sub(/^.*: */,""); print; exit}')"
+    | awk '/^[[:space:]]*version:/ {sub(/^.*: */,""); print; exit}' \
+    | cut -d. -f1,2)"
 
 echo "[relupgrade] current: $cur, latest stable: ${latest:-unknown}"
 
