@@ -10,11 +10,12 @@ log() { printf '[setup] %s\n' "$*"; }
 
 log "installing minimal desktop and browser"
 setup-apkrepos -o
+rc-update del syslog-ng default
 
 # Browser, change if desired
 apk add firefox
 
-apk add sway elogind polkit-elogind dbus eudev udev-init-scripts font-dejavu
+apk add sway elogind dbus eudev udev-init-scripts font-dejavu
 
 # Copied from setup-wayland-base
 setup-devd udev
@@ -175,6 +176,107 @@ EOF
     log "enabling nftables at boot"
     rc-update add nftables boot
     rc-service nftables start
+
+    log "hardening sysctl"
+    cat >/etc/sysctl.d/99-security.conf <<'EOF'
+# Kernel
+kernel.kptr_restrict = 2
+kernel.unprivileged_bpf_disabled = 1
+net.core.bpf_jit_harden = 2
+kernel.yama.ptrace_scope = 2
+kernel.kexec_load_disabled = 1
+kernel.dmesg_restrict = 1
+kernel.core_pattern = |/bin/false
+kernel.sysrq = 0
+kernel.randomize_va_space = 2
+
+# Filesystem
+fs.suid_dumpable = 0
+fs.protected_hardlinks = 1
+fs.protected_symlinks = 1
+fs.protected_fifos = 2
+fs.protected_regular = 2
+
+# Networking
+net.ipv4.ip_forward = 0
+net.ipv4.conf.all.accept_redirects = 0
+net.ipv4.conf.all.send_redirects = 0
+net.ipv4.conf.all.accept_source_route = 0
+net.ipv4.conf.all.log_martians = 1
+net.ipv4.icmp_echo_ignore_broadcasts = 1
+net.ipv4.icmp_ignore_bogus_error_responses = 1
+net.ipv4.tcp_syncookies = 1
+EOF
+
+    log "hardening /tmp"
+    echo 'tmpfs /tmp tmpfs nosuid,nodev,noexec 0 0' >> /etc/fstab
+fi
+
+if confirm "add firefox user.js?" y; then
+    # Lightly edited betterfox
+    wget -O /home/kiosk/.mozilla/firefox/kiosk/user.js https://raw.githubusercontent.com/yokoffing/Betterfox/main/user.js
+    cat >> /home/kiosk/.mozilla/firefox/kiosk/user.js <<'EOF'
+user_pref("gfx.font_rendering.cleartype_params.rendering_mode", 5);
+user_pref("gfx.font_rendering.cleartype_params.cleartype_level", 100);
+user_pref("gfx.font_rendering.directwrite.use_gdi_table_loading", false);
+user_pref("gfx.font_rendering.cleartype_params.enhanced_contrast", 50);
+user_pref("permissions.default.geo", 0);
+user_pref("browser.urlbar.scotchBonnet.enableOverride", false);
+user_pref("apz.overscroll.enabled", true);
+user_pref("general.smoothScroll", true);
+user_pref("general.smoothScroll.msdPhysics.continuousMotionMaxDeltaMS", 12);
+user_pref("general.smoothScroll.msdPhysics.enabled", true);
+user_pref("general.smoothScroll.msdPhysics.motionBeginSpringConstant", 600);
+user_pref("general.smoothScroll.msdPhysics.regularSpringConstant", 650);
+user_pref("general.smoothScroll.msdPhysics.slowdownMinDeltaMS", 25);
+user_pref("general.smoothScroll.msdPhysics.slowdownMinDeltaRatio", "2");
+user_pref("general.smoothScroll.msdPhysics.slowdownSpringConstant", 250);
+user_pref("general.smoothScroll.currentVelocityWeighting", "1");
+user_pref("general.smoothScroll.stopDecelerationWeighting", "1");
+user_pref("mousewheel.default.delta_multiplier_y", 300);
+user_pref("identity.fxaccounts.enabled", false);
+user_pref("browser.firefox-view.feature-tour", "{\"screen\":\"\",\"complete\":true}");
+user_pref("signon.rememberSignons", false);
+user_pref("extensions.formautofill.addresses.enabled", false);
+user_pref("extensions.formautofill.creditCards.enabled", false);
+user_pref("browser.newtabpage.activity-stream.feeds.topsites", false);
+user_pref("browser.newtabpage.activity-stream.showWeather", false);
+user_pref("browser.urlbar.suggest.topsites", false);
+user_pref("extensions.postDownloadThirdPartyPrompt", false);
+user_pref("javascript.options.ion", false);
+user_pref("javascript.options.wasm_optimizingjit", false);
+user_pref("media.navigator.enabled", false);
+user_pref("media.getusermedia.audiocapture.enabled", false);
+user_pref("media.getusermedia.videocapture.enabled", false);
+user_pref("network.protocol-handler.external-default", false);
+user_pref("network.protocol-handler.external-ftp", false);
+user_pref("network.protocol-handler.external-ms-windows-store", false);
+user_pref("network.protocol-handler.external-natural", false);
+user_pref("network.protocol-handler.external-smb", false);
+user_pref("browser.https_only_mode", true);
+user_pref("network.https_only.mode_allow_http_fallback", false);
+EOF
+
+    log "setting up automatic updates"
+    cat >/etc/init.d/autoupdate <<'EOF'
+#!/sbin/openrc-run
+depend() {
+    need net
+}
+start() {
+    :
+}
+stop() {
+    apk update >> /var/log/autoupdate.log 2>&1 && apk upgrade >> /var/log/autoupdate.log 2>&1
+}
+EOF
+    chmod 700 /etc/init.d/autoupdate
+    rc-update add autoupdate default
+fi
+
+if confirm "virtual machine?" y; then
+    apk add linux-firmware-none
+    apk del linux-firmware
 fi
 
 if confirm "reboot?" y; then
