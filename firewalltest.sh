@@ -44,9 +44,8 @@ table inet filter {
         # DHCP
         udp dport 67 accept
 
-        # DNS to system resolver
-        udp dport 53 accept
-        tcp dport 53 accept
+        # DNSCrypt
+        meta skuid dnscrypt tcp dport 443 accept
 
         # chrony/NTP
         meta skuid chrony tcp dport 4460 accept
