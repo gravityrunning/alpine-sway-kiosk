@@ -282,6 +282,7 @@ user_pref("network.protocol-handler.external-natural", false);
 user_pref("network.protocol-handler.external-smb", false);
 user_pref("browser.https_only_mode", true);
 user_pref("network.https_only.mode_allow_http_fallback", false);
+user_pref("network.trr.mode", 5);
 EOF
 fi
 
