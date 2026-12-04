@@ -16,11 +16,10 @@ table inet filter {
         type filter hook input priority 0; policy drop;
 
         iifname "lo" accept
-
-        # established/related inbound is allowed
+        ct state invalid drop
         ct state established,related accept
 
-        # DHCP client: replies come from port 67 to local port 68
+        # DHCP
         udp sport 67 udp dport 68 accept
 
         # ICMP: keep fragmentation-needed (path MTU discovery) alive
@@ -39,10 +38,10 @@ table inet filter {
         type filter hook output priority 0; policy drop;
 
         oifname "lo" accept
-
+        ct state invalid drop
         ct state established,related accept
 
-        # DHCP: broadcast + unicast renewals to any server port 67
+        # DHCP
         udp dport 67 accept
 
         # DNS to system resolver
@@ -53,11 +52,11 @@ table inet filter {
         meta skuid chrony tcp dport 4460 accept
         meta skuid chrony udp dport 123 accept
 
-        # kiosk user: browser traffic incl. QUIC
+        # user: Browser + QUIC
         meta skuid 1000 tcp dport { 80, 443 } accept
         meta skuid 1000 udp dport 443 accept
 
-        # root: apk updates, upgrades (branch bump = same ports, new repo URL)
+        # root: apk
         meta skuid 0 tcp dport { 80, 443 } accept
 
         # rate-limited audit trail of blocked egress
