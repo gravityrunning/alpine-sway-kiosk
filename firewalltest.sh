@@ -67,5 +67,5 @@ table inet filter {
 EOF
 
 log "enabling nftables at boot"
-rc-update add nftables default
+rc-update add nftables boot
 rc-service nftables start
