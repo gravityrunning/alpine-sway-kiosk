@@ -78,21 +78,21 @@ if confirm "Configure system security?" y; then
     apk add chrony
     
     cat >/etc/chrony/chrony.conf <<'EOF'
-    confdir /etc/chrony/conf.d
-    
-    server time.cloudflare.com iburst nts
-    server ohio.time.system76.com iburst nts
-    server oregon.time.system76.com iburst nts
-    server virginia.time.system76.com iburst nts
-    
-    sourcedir /etc/chrony/sources.d
-    driftfile /var/lib/chrony/chrony.drift
-    ntsdumpdir /var/lib/chrony
-    logdir /var/log/chrony
-    maxupdateskew 100.0
-    rtcsync
-    makestep 1.0 3
-    cmdport 0
+confdir /etc/chrony/conf.d
+
+server time.cloudflare.com iburst nts
+server ohio.time.system76.com iburst nts
+server oregon.time.system76.com iburst nts
+server virginia.time.system76.com iburst nts
+
+sourcedir /etc/chrony/sources.d
+driftfile /var/lib/chrony/chrony.drift
+ntsdumpdir /var/lib/chrony
+logdir /var/log/chrony
+maxupdateskew 100.0
+rtcsync
+makestep 1.0 3
+cmdport 0
 EOF
     
     rc-update add chronyd default
