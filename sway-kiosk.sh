@@ -76,7 +76,6 @@ confirm() {
 if confirm "Configure system security?" y; then
     log "installing chrony with NTS"
     apk add chrony-nts
-    
     cat >/etc/chrony/chrony.conf <<'EOF'
 confdir /etc/chrony/conf.d
 
@@ -94,7 +93,17 @@ rtcsync
 makestep 1.0 3
 cmdport 0
 EOF
-    
     rc-update add chronyd default
     rc-service chronyd start
+
+    log "setting up dnscrypt-proxy"
+    apk add dnscrypt-proxy dnscrypt-proxy-openrc
+    # Set DNS resolvers to cloudflare and quad9
+    sed -i "s/^# server_names.*/server_names = ['cloudflare', 'quad9']/" /etc/dnscrypt-proxy/dnscrypt-proxy.toml   
+    # Prevent udhcpc from clobbering resolv.conf
+    mkdir -p /etc/udhcpc
+    echo 'RESOLV_CONF="no"' > /etc/udhcpc/udhcpc.conf
+    echo "nameserver 127.0.0.1" > /etc/resolv.conf
+    rc-update add dnscrypt-proxy boot
+    rc-service dnscrypt-proxy start
 fi
