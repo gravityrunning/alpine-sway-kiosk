@@ -283,6 +283,11 @@ user_pref("network.protocol-handler.external-smb", false);
 user_pref("browser.https_only_mode", true);
 user_pref("network.https_only.mode_allow_http_fallback", false);
 user_pref("network.trr.mode", 5);
+user_pref("browser.newtabpage.activity-stream.feeds.topsites", false);
+user_pref("browser.newtabpage.activity-stream.default.sites", "");
+user_pref("browser.newtabpage.activity-stream.showSponsoredTopSites", false);
+user_pref("browser.newtabpage.activity-stream.feeds.section.topstories", false);
+user_pref("browser.newtabpage.activity-stream.showSponsored", false);
 EOF
 fi
 
