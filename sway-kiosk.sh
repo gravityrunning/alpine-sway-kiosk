@@ -51,10 +51,18 @@ mkdir -p /home/kiosk/.mozilla/firefox/kiosk
 chmod 700 /home/kiosk/.mozilla/firefox/kiosk
 
 log "setting up sway config"
+apk add breeze-gtk breeze-cursors font-noto font-noto-cjk
 mkdir -p "/home/kiosk/.config/sway"
 cat >"/home/kiosk/.config/sway/config" <<'EOF'
 output * mode 1920x1080
 default_border none
+
+# KDE Skin
+set $gtk GTK_THEME=Breeze
+env XCURSOR_THEME=breeze_cursors
+env XCURSOR_SIZE=24
+font pango:Noto Sans 10
+seat * xcursor_theme breeze_cursors
 
 exec sh -c 'while :; do MOZ_ENABLE_WAYLAND=1 firefox >> $HOME/ff.log 2>&1; sleep 2; done'
 EOF
