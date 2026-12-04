@@ -93,7 +93,7 @@ if confirm "Configure system security?" y; then
     rtcsync
     makestep 1.0 3
     cmdport 0
-    EOF
+EOF
     
     rc-update add chronyd default
     rc-service chronyd start
