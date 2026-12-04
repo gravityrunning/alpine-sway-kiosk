@@ -72,7 +72,7 @@ chown -R kiosk:kiosk /home/kiosk
 
 confirm() {
     _prompt="$1" _default="$2"
-    printf '%s [%s]: ' "$_prompt" "$_default"
+    printf '%s [y|n] (%s): ' "$_prompt" "$_default"
     read _ans || _ans=""
     [ -z "$_ans" ] && _ans="$_default"
     case "$_ans" in
@@ -247,7 +247,7 @@ EOF
     rc-update add autoupdate default
 fi
 
-if confirm "configure firefox?" y; then
+if confirm "Configure firefox?" y; then
     # Lightly edited betterfox
     wget -O /home/kiosk/.mozilla/firefox/kiosk/user.js https://raw.githubusercontent.com/yokoffing/Betterfox/main/user.js
     cat >> /home/kiosk/.mozilla/firefox/kiosk/user.js <<'EOF'
@@ -312,11 +312,11 @@ EOF
 EOF
 fi
 
-if confirm "virtual machine?" y; then
+if confirm "Configure for virtual machine?" y; then
     apk add linux-firmware-none
     apk del linux-firmware
 fi
 
-if confirm "reboot?" y; then
+if confirm "Reboot now?" y; then
     reboot
 fi
