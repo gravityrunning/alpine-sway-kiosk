@@ -21,7 +21,7 @@ apk add \
 setup-devd udev
 rc-update add elogind default
 rc-update add dbus default
-rc-update add cgroups default
+rc-update add cgroups sysinit
 
 # **Setup greetd**
 log "installing greetd"
@@ -46,25 +46,12 @@ rc-update add greetd default
 
 # **User account and browser baseline**
 log "setting up user account and paths"
-ff_profile="${FF_PROFILE:-}"
-if [ -z "$ff_profile" ]; then
-    ff_profile="$(od -An -N8 -tx4 /dev/urandom | tr -d ' \t\n')"
-fi
 if ! id hermit >/dev/null 2>&1; then
     adduser -D -s /bin/sh hermit
 fi
-mkdir -p /home/hermit/.librewolf/firefox/"$ff_profile"
-chmod 700 /home/hermit/.librewolf/firefox/"$ff_profile"
-cat >/home/hermit/.librewolf/firefox/profiles.ini <<EOF
-[General]
-StartWithLastProfile=1
-
-[Profile0]
-Name=default
-IsRelative=1
-Path=$ff_profile
-Default=1
-EOF
+mkdir -p /home/hermit/.librewolf/
+chmod 700 /home/hermit/.librewolf/
+echo 'pref("network.trr.mode", 5);' >> /home/hermit/.librewolf/librewolf.overrides.cfg
 
 # **System Environment**
 log "setting up environment config"
@@ -101,10 +88,8 @@ until [ -S "$XDG_RUNTIME_DIR/wayland-0" ] || [ "$i" -ge 50 ]; do
 done
 [ -S "$XDG_RUNTIME_DIR/wayland-0" ] || exit 1
 
-ff_profile="$(sed -n 's/^Path=//p' "$HOME/.librewolf/firefox/profiles.ini" | head -n1)"
-
 while kill -0 "$compositor" 2>/dev/null; do
-    MOZ_ENABLE_WAYLAND=1 firefox --profile "$HOME/.librewolf/firefox/$ff_profile"
+    MOZ_ENABLE_WAYLAND=1 librewolf
     sleep 2
 done
 EOF
