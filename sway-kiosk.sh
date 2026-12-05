@@ -67,6 +67,8 @@ exec_always {
     gsettings set org.gnome.desktop.interface cursor-size 24
 }
 
+seat * { cursor { no_hardware_cursors true } }
+
 exec sh -c 'while :; do MOZ_ENABLE_WAYLAND=1 firefox >> $HOME/ff.log 2>&1; sleep 2; done'
 EOF
 
