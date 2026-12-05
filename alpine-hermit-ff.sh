@@ -21,7 +21,7 @@ apk add \
 setup-devd udev
 rc-update add elogind default
 rc-update add dbus default
-rc-update add cgroups default
+rc-update add cgroups sysinit
 
 # **Setup greetd**
 log "installing greetd"
