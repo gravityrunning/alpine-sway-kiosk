@@ -6,6 +6,7 @@
 set -eu
 [ "$(id -u)" = 0 ] || exit 1
 log() { printf '[setup] %s\n' "$*"; }
+echo "Hermit Box" > /etc/motd
 
 # **Enable community repositories, set apk to use HTTPS, install base programs**
 log "installing minimal desktop and browser"
