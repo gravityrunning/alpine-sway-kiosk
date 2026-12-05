@@ -1,28 +1,29 @@
 #!/bin/sh
 
-# Sets up a minimal sway desktop that launches a web browser
+# Sets up a minimal virtualized desktop that launches a web browser
 
+# **Housekeeping**
 set -eu
-
 [ "$(id -u)" = 0 ] || exit 1
-
 log() { printf '[setup] %s\n' "$*"; }
+echo "Hermit Box" > /etc/motd
 
+# **Enable community repositories, set apk to use HTTPS, install base programs**
 log "installing minimal desktop and browser"
 setup-apkrepos -o
 sed -i 's|http://dl-cdn.alpinelinux.org|https://dl-cdn.alpinelinux.org|g' /etc/apk/repositories
+apk add \
+    firefox \
+    kwin \
+    elogind polkit-elogind dbus eudev udev-init-scripts font-dejavu
 
-# Browser, change if desired
-apk add firefox
-
-apk add sway elogind polkit-elogind dbus eudev udev-init-scripts font-dejavu
-
-# Copied from setup-wayland-base
+# **From setup-wayland-base**
 setup-devd udev
 rc-update add elogind default
 rc-update add dbus default
 rc-update add cgroups default
 
+# **Setup greetd**
 log "installing greetd"
 apk add greetd
 mkdir -p /etc/greetd
@@ -31,8 +32,8 @@ cat >/etc/greetd/config.toml <<'EOF'
 vt = 2
 
 [default_session]
-user = "kiosk"
-command = "/usr/bin/dbus-run-session /usr/bin/sway"
+user = "hermit"
+command = "/usr/bin/dbus-run-session /usr/local/bin/hermit-session"
 EOF
 
 log "writing /etc/pam.d/greetd"
@@ -43,37 +44,74 @@ EOF
 log "enabling greetd at boot"
 rc-update add greetd default
 
+# **User account and browser baseline**
 log "setting up user account and paths"
-if ! id kiosk >/dev/null 2>&1; then
-    adduser -D -s /bin/sh kiosk
+ff_profile="${FF_PROFILE:-}"
+if [ -z "$ff_profile" ]; then
+    ff_profile="$(od -An -N8 -tx4 /dev/urandom | tr -d ' \t\n')"
 fi
-mkdir -p /home/kiosk/.mozilla/firefox/kiosk
-chmod 700 /home/kiosk/.mozilla/firefox/kiosk
+if ! id hermit >/dev/null 2>&1; then
+    adduser -D -s /bin/sh hermit
+fi
+mkdir -p /home/hermit/.mozilla/firefox/"$ff_profile"
+chmod 700 /home/hermit/.mozilla/firefox/"$ff_profile"
+cat >/home/hermit/.mozilla/firefox/profiles.ini <<EOF
+[General]
+StartWithLastProfile=1
 
-log "setting up sway config"
-apk add breeze-gtk breeze-cursors font-noto font-noto-cjk
-mkdir -p "/home/kiosk/.config/sway"
-cat >"/home/kiosk/.config/sway/config" <<'EOF'
-output * mode 1920x1080
-default_border none
-
-# KDE Skin
-font pango:Noto Sans 10
-seat * xcursor_theme breeze_cursors 24
-exec_always {
-    gsettings set org.gnome.desktop.interface gtk-theme 'Breeze'
-    gsettings set org.gnome.desktop.interface icon-theme 'Breeze'
-    gsettings set org.gnome.desktop.interface cursor-theme 'breeze_cursors'
-    gsettings set org.gnome.desktop.interface cursor-size 24
-}
-
-seat * { cursor { no_hardware_cursors true } }
-
-exec sh -c 'while :; do MOZ_ENABLE_WAYLAND=1 firefox >> $HOME/ff.log 2>&1; sleep 2; done'
+[Profile0]
+Name=default
+IsRelative=1
+Path=$ff_profile
+Default=1
 EOF
 
+# **System Environment**
+log "setting up environment config"
+apk add breeze-gtk breeze-cursors font-noto font-noto-cjk
+mkdir -p /home/hermit/.config
+cat >/home/hermit/.config/kcminputrc <<'EOF'
+[Mouse]
+cursorTheme=breeze_cursors
+cursorSize=24
+EOF
+cat >/home/hermit/.config/kwinrc <<'EOF'
+[Plugins]
+shakecursorEnabled=false
+EOF
+
+# **Session Launcher**
+cat >/usr/local/bin/hermit-session <<'EOF'
+#!/bin/sh
+# Can help with ghosting
+# export KWIN_FORCE_SW_CURSOR=1
+export KWIN_DRM_NO_AMS=1
+kwin_wayland --no-lockscreen & compositor=$!
+trap 'kill $compositor 2>/dev/null' EXIT INT TERM
+
+export WAYLAND_DISPLAY=wayland-0
+export XCURSOR_THEME=breeze_cursors
+export XCURSOR_SIZE=24
+
+i=0
+until [ -S "$XDG_RUNTIME_DIR/wayland-0" ] || [ "$i" -ge 50 ]; do
+    kill -0 "$compositor" 2>/dev/null || exit 1
+    sleep 0.2
+    i=$((i + 1))
+done
+[ -S "$XDG_RUNTIME_DIR/wayland-0" ] || exit 1
+
+ff_profile="$(sed -n 's/^Path=//p' "$HOME/.mozilla/firefox/profiles.ini" | head -n1)"
+
+while kill -0 "$compositor" 2>/dev/null; do
+    MOZ_ENABLE_WAYLAND=1 firefox --profile "$HOME/.mozilla/firefox/$ff_profile"
+    sleep 2
+done
+EOF
+chmod +x /usr/local/bin/hermit-session
+
 log "fixing user perms"
-chown -R kiosk:kiosk /home/kiosk
+chown -R hermit:hermit /home/hermit
 
 confirm() {
     _prompt="$1" _default="$2"
@@ -248,8 +286,8 @@ fi
 
 if confirm "Configure firefox?" y; then
     # Lightly edited betterfox
-    wget -O /home/kiosk/.mozilla/firefox/kiosk/user.js https://raw.githubusercontent.com/yokoffing/Betterfox/main/user.js
-    cat >> /home/kiosk/.mozilla/firefox/kiosk/user.js <<'EOF'
+    wget -O /home/hermit/.mozilla/firefox/"$ff_profile"/user.js https://raw.githubusercontent.com/yokoffing/Betterfox/main/user.js
+    cat >> /home/hermit/.mozilla/firefox/"$ff_profile"/user.js <<'EOF'
 user_pref("gfx.font_rendering.cleartype_params.rendering_mode", 5);
 user_pref("gfx.font_rendering.cleartype_params.cleartype_level", 100);
 user_pref("gfx.font_rendering.directwrite.use_gdi_table_loading", false);
@@ -264,7 +302,6 @@ user_pref("general.smoothScroll.msdPhysics.motionBeginSpringConstant", 600);
 user_pref("general.smoothScroll.msdPhysics.regularSpringConstant", 650);
 user_pref("general.smoothScroll.msdPhysics.slowdownMinDeltaMS", 25);
 user_pref("general.smoothScroll.msdPhysics.slowdownMinDeltaRatio", "2");
-user_pref("general.smoothScroll.msdPhysics.slowdownSpringConstant", 250);
 user_pref("general.smoothScroll.currentVelocityWeighting", "1");
 user_pref("general.smoothScroll.stopDecelerationWeighting", "1");
 user_pref("mousewheel.default.delta_multiplier_y", 300);
