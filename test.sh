@@ -1,6 +1,6 @@
 #!/bin/sh
 
-# Sets up a minimal sway desktop that launches a web browser
+# Sets up a minimal KWin Wayland kiosk that launches a web browser
 
 set -eu
 
@@ -12,10 +12,11 @@ log "installing minimal desktop and browser"
 setup-apkrepos -o
 sed -i 's|http://dl-cdn.alpinelinux.org|https://dl-cdn.alpinelinux.org|g' /etc/apk/repositories
 
-# Browser, change if desired
+# Browser
 apk add firefox
 
-apk add kwin qt6-qtwayland xwayland elogind polkit-elogind dbus eudev udev-init-scripts font-dejavu
+# KWin pulls in kwayland, qt6-qtwayland, etc.
+apk add kwin elogind polkit-elogind dbus eudev udev-init-scripts font-dejavu
 
 # Copied from setup-wayland-base
 setup-devd udev
@@ -32,7 +33,7 @@ vt = 2
 
 [default_session]
 user = "kiosk"
-command = "/usr/bin/dbus-run-session /usr/local/bin/kiosk-session"
+command = "/usr/bin/dbus-run-session /usr/bin/kwin_wayland"
 EOF
 
 log "writing /etc/pam.d/greetd"
@@ -50,49 +51,68 @@ fi
 mkdir -p /home/kiosk/.mozilla/firefox/kiosk
 chmod 700 /home/kiosk/.mozilla/firefox/kiosk
 
-log "setting up kwin config"
+log "setting up KWin config and autostart"
 apk add breeze-gtk breeze-cursors font-noto font-noto-cjk
-mkdir -p /home/kiosk/.config
-cat >/home/kiosk/.config/kcminputrc <<'EOF'
-[Mouse]
-cursorTheme=breeze_cursors
-cursorSize=24
+mkdir -p /home/kiosk/.config/autostart
+
+# KWin config: disable effects, set output mode
+cat >"/home/kiosk/.config/kwinrc" <<'EOF'
+[Compositor]
+OpenGLInBuffer=0
+RenderingBackend=opengl
+
+[Desktop]
+Wallpaper=
+
+[Effect-Blur]
+Enabled=false
+
+[Effect-Fade]
+Enabled=false
+
+[Effect-Minimize]
+Enabled=false
+
+[Effect-ScreenEdge]
+Enabled=false
+
+[Script]
+Enabled=
 EOF
-cat >/home/kiosk/.config/kwinrc <<'EOF'
-[Compositing]
-AnimationSpeed=0
 
-[Effect-MouseClick] CursorSize=0
-
-[Windows]
-FocusPolicy=FocusFollowsMouse
+# Autostart: browser in a respawn loop
+cat >"/home/kiosk/.config/autostart/kiosk-browser.desktop" <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=Kiosk Browser
+Exec=/home/kiosk/kiosk-browser.sh
 EOF
 
-log "writing session launcher"
-cat >/usr/local/bin/kiosk-session <<'EOF'
+# Autostart: apply GTK/cursor theme
+cat >"/home/kiosk/.config/autostart/kiosk-theme.desktop" <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=Kiosk Theme
+Exec=/home/kiosk/kiosk-theme.sh
+EOF
+
+cat >"/home/kiosk/kiosk-browser.sh" <<'EOF'
 #!/bin/sh
-kwin_wayland --drm --no-lockscreen &
-compositor=$!
-
-# Wait for the Wayland socket to appear
-i=0
-while [ ! -S "$XDG_RUNTIME_DIR/wayland-0" ] && [ "$i" -lt 50 ]; do
-    sleep 0.2
-    i=$((i + 1))
-done
-export WAYLAND_DISPLAY=wayland-0
-export XCURSOR_THEME=breeze_cursors
-export XCURSOR_SIZE=24
-
 while :; do
-    MOZ_ENABLE_WAYLAND=1 firefox --kiosk "https://example.com" \
-        >>"$HOME/ff.log" 2>&1
+    MOZ_ENABLE_WAYLAND=1 firefox >> "$HOME/ff.log" 2>&1
     sleep 2
 done
-
-kill $compositor 2>/dev/null
 EOF
-chmod +x /usr/local/bin/kiosk-session
+chmod +x /home/kiosk/kiosk-browser.sh
+
+cat >"/home/kiosk/kiosk-theme.sh" <<'EOF'
+#!/bin/sh
+gsettings set org.gnome.desktop.interface gtk-theme 'Breeze'
+gsettings set org.gnome.desktop.interface icon-theme 'Breeze'
+gsettings set org.gnome.desktop.interface cursor-theme 'breeze_cursors'
+gsettings set org.gnome.desktop.interface cursor-size 24
+EOF
+chmod +x /home/kiosk/kiosk-theme.sh
 
 log "fixing user perms"
-chown -R kiosk:kiosk /home/kiosk
+chown -R kiosk:kiosk /home/kiosk   
