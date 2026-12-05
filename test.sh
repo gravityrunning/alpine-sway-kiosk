@@ -12,8 +12,12 @@ log "installing minimal desktop and browser"
 setup-apkrepos -o
 sed -i 's|http://dl-cdn.alpinelinux.org|https://dl-cdn.alpinelinux.org|g' /etc/apk/repositories
 
-apk add weston elogind polkit-elogind dbus eudev udev-init-scripts font-dejavu
+# Browser, change if desired
+apk add firefox
 
+apk add kwin qt6-qtwayland xwayland elogind polkit-elogind dbus eudev udev-init-scripts font-dejavu
+
+# Copied from setup-wayland-base
 setup-devd udev
 rc-update add elogind default
 rc-update add dbus default
@@ -46,34 +50,47 @@ fi
 mkdir -p /home/kiosk/.mozilla/firefox/kiosk
 chmod 700 /home/kiosk/.mozilla/firefox/kiosk
 
-log "setting up weston config"
+log "setting up kwin config"
 apk add breeze-gtk breeze-cursors font-noto font-noto-cjk
-mkdir -p "/home/kiosk/.config/weston"
-cat >"/home/kiosk/.config/weston/weston.ini" <<'EOF'
-[keyboard]
-xkb-layout=us
+mkdir -p /home/kiosk/.config
+cat >/home/kiosk/.config/kcminputrc <<'EOF'
+[Mouse]
+cursorTheme=breeze_cursors
+cursorSize=24
+EOF
+cat >/home/kiosk/.config/kwinrc <<'EOF'
+[Compositing]
+AnimationSpeed=0
 
-[libinput]
-enable-tap=true
+[Effect-MouseClick] CursorSize=0
 
-[cursor]
-name=breeze_cursors
-size=24
-
-[output]
-name=Virtual-1
-mode=1920x1080
+[Windows]
+FocusPolicy=FocusFollowsMouse
 EOF
 
-log "creating kiosk session"
+log "writing session launcher"
 cat >/usr/local/bin/kiosk-session <<'EOF'
 #!/bin/sh
-weston --shell=kiosk-shell.so &
-until [ -S "$XDG_RUNTIME_DIR/wayland-0" ]; do
-    sleep 0.1
+kwin_wayland --drm --no-lockscreen &
+compositor=$!
+
+# Wait for the Wayland socket to appear
+i=0
+while [ ! -S "$XDG_RUNTIME_DIR/wayland-0" ] && [ "$i" -lt 50 ]; do
+    sleep 0.2
+    i=$((i + 1))
 done
-export WAYLAND_DISPLAY=wayland-0 MOZ_ENABLE_WAYLAND=1
-while :; do firefox >> $HOME/ff.log 2>&1; sleep 2; done
+export WAYLAND_DISPLAY=wayland-0
+export XCURSOR_THEME=breeze_cursors
+export XCURSOR_SIZE=24
+
+while :; do
+    MOZ_ENABLE_WAYLAND=1 firefox --kiosk "https://example.com" \
+        >>"$HOME/ff.log" 2>&1
+    sleep 2
+done
+
+kill $compositor 2>/dev/null
 EOF
 chmod +x /usr/local/bin/kiosk-session
 
