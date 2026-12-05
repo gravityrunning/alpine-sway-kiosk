@@ -75,11 +75,17 @@ cat >/home/hermit/.config/kcminputrc <<'EOF'
 cursorTheme=breeze_cursors
 cursorSize=24
 EOF
+cat >/home/hermit/.config/kwinrc <<'EOF'
+[Plugins]
+shakecursorEnabled=false
+EOF
 
 # **Session Launcher**
 cat >/usr/local/bin/hermit-session <<'EOF'
 #!/bin/sh
-export KWIN_FORCE_SW_CURSOR=1
+# Can help with ghosting
+# export KWIN_FORCE_SW_CURSOR=1
+export KWIN_DRM_NO_AMS=1
 kwin_wayland --no-lockscreen & compositor=$!
 trap 'kill $compositor 2>/dev/null' EXIT INT TERM
 
@@ -96,7 +102,7 @@ done
 [ -S "$XDG_RUNTIME_DIR/wayland-0" ] || exit 1
 
 while kill -0 "$compositor" 2>/dev/null; do
-    MOZ_ENABLE_WAYLAND=1 firefox -- profile --profile "$HOME/.mozilla/firefox/$ff_profile"
+    MOZ_ENABLE_WAYLAND=1 firefox --profile "$HOME/.mozilla/firefox/$ff_profile"
     sleep 2
 done
 EOF
