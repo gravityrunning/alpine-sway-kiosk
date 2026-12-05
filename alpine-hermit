@@ -96,7 +96,7 @@ done
 [ -S "$XDG_RUNTIME_DIR/wayland-0" ] || exit 1
 
 while kill -0 "$compositor" 2>/dev/null; do
-    MOZ_ENABLE_WAYLAND=1 firefox >>"$HOME/ff.log" 2>&1
+    MOZ_ENABLE_WAYLAND=1 firefox -- profile --profile "$HOME/.mozilla/firefox/$ff_profile"
     sleep 2
 done
 EOF
