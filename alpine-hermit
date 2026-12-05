@@ -78,6 +78,7 @@ EOF
 # **Session Launcher**
 cat >/usr/local/bin/hermit-session <<'EOF'
 #!/bin/sh
+export KWIN_FORCE_SW_CURSOR=1
 kwin_wayland --no-lockscreen & compositor=$!
 trap 'kill $compositor 2>/dev/null' EXIT INT TERM
 
