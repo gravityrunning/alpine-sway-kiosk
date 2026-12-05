@@ -101,6 +101,8 @@ until [ -S "$XDG_RUNTIME_DIR/wayland-0" ] || [ "$i" -ge 50 ]; do
 done
 [ -S "$XDG_RUNTIME_DIR/wayland-0" ] || exit 1
 
+ff_profile="$(sed -n 's/^Path=//p' "$HOME/.mozilla/firefox/profiles.ini" | head -n1)"
+
 while kill -0 "$compositor" 2>/dev/null; do
     MOZ_ENABLE_WAYLAND=1 firefox --profile "$HOME/.mozilla/firefox/$ff_profile"
     sleep 2
