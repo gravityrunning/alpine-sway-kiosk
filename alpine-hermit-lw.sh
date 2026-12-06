@@ -49,9 +49,6 @@ log "setting up user account and paths"
 if ! id hermit >/dev/null 2>&1; then
     adduser -D -s /bin/sh hermit
 fi
-mkdir -p /home/hermit/.librewolf/
-chmod 700 /home/hermit/.librewolf/
-echo 'pref("network.trr.mode", 5);' >> /home/hermit/.librewolf/librewolf.overrides.cfg
 
 # **System Environment**
 log "setting up environment config"
