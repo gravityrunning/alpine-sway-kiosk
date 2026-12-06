@@ -130,6 +130,9 @@ EOF
     rc-update add chronyd default
     rc-service chronyd start
 
+    log "configuring resolv for wireguard"
+    apk add openresolv
+
     log "setting up default-deny firewall"
     apk add nftables
     cat >/etc/nftables.nft <<'EOF'
@@ -173,10 +176,6 @@ table inet filter {
 
         # DHCP
         udp dport 67 accept
-
-        # DNSCrypt
-        meta skuid dnscrypt tcp dport 443 ct state new accept
-        meta skuid dnscrypt udp dport 443 ct state new accept
 
         # chrony/NTP
         meta skuid chrony tcp dport 4460 ct state new accept
